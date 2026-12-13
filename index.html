@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>منصة الاختبارات البرمجية الآمنة</title>
+    <!-- تحميل Tailwind CSS للتصميم المتجاوب -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل خطوط Google العربية وخطوط الأكواد -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* منع تحديد النصوص والسحب لحماية الأسئلة */
+        body {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            overflow-x: hidden;
+        }
+
+        /* تأثير الضبابية الفوري عند اكتشاف محاولة تصوير أو فقدان تركيز */
+        .security-blur {
+            filter: blur(22px) brightness(0.4);
+            pointer-events: none;
+            transition: filter 0.1s ease-out;
+        }
+
+        /* تنسيق شريط التمرير للأكواد */
+        pre::-webkit-scrollbar {
+            height: 6px;
+        }
+        pre::-webkit-scrollbar-track {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        pre::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+
+        /* إخفاء المحتوى تماماً عند محاولة الطباعة */
+        @media print {
+            body {
+                display: none !important;
+            }
+        }
+
+        /* تنسيق طبقة العلامة المائية المحمية */
+        #drJohnWatermark {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            pointer-events: none;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 65px 25px;
+            padding: 20px;
+            align-content: center;
+            justify-items: center;
+        }
+
+        .watermark-item {
+            font-family: 'Fira Code', 'Cairo', sans-serif;
+            font-weight: 800;
+            font-size: 1.05rem;
+            line-height: 1.45;
+            text-align: center;
+            color: rgba(148, 163, 184, 0.16);
+            transform: rotate(-28deg);
+            white-space: nowrap;
+            letter-spacing: 0.5px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-transparent">
+
+    <!-- طبقة العلامة المائية القطرية المتكررة (Dr. John Wagih - 01228130543) -->
+    <div id="drJohnWatermark" aria-hidden="true"></div>
+
+    <!-- طبقة التحذير الأمني الفوري (تظهر عند محاولة الغش أو التصوير) -->
+    <div id="securityOverlay" class="fixed inset-0 z-50 bg-red-950/95 backdrop-blur-xl hidden flex-col items-center justify-center p-6 text-center">
+        <div class="w-20 h-20 rounded-full bg-red-500/20 border-2 border-red-500 flex items-center justify-center mb-6 animate-pulse">
+            <svg class="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+            </svg>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-3">تحذير أمني! تم إخفاء المحتوى</h2>
+        <p id="securityReasonText" class="text-red-200 text-base sm:text-lg max-w-md mb-6 leading-relaxed">
+            تم اكتشاف محاولة مغادرة شاشة الاختبار أو فتح أداة خارجية / لقطة شاشة.
+        </p>
+        <div class="bg-red-900/50 border border-red-500/40 rounded-xl px-4 py-3 text-sm text-red-100">
+            يُمنع منعاً باتاً استخدام الذكاء الاصطناعي أو تقسيم الشاشة أو التصوير أثناء الاختبار.
+        </div>
+    </div>
+
+    <!-- صندوق تنبيه مخصص (بديل alert) -->
+    <div id="customModal" class="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+            <div class="flex items-center gap-3 mb-4">
+                <div id="modalIcon" class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <h3 id="modalTitle" class="text-xl font-bold text-white">تنبيه</h3>
+            </div>
+            <p id="modalMessage" class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6"></p>
+            <div id="modalActions" class="flex justify-end gap-3">
+                <button id="modalCancelBtn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition hidden">إلغاء</button>
+                <button id="modalConfirmBtn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition">حسناً</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 1. شاشة تسجيل الدخول (Login Screen) -->
+    <!-- ========================================== -->
+    <main id="loginScreen" class="flex-1 flex items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+            <!-- شريط علوي جمالي -->
+            <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-l from-indigo-500 via-purple-500 to-cyan-500"></div>
+            
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                    </svg>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">بوابة الاختبار الآمن</h1>
+                <p class="text-slate-400 text-sm">اختبار أساسيات البرمجة بلغة JavaScript</p>
+            </div>
+
+            <!-- بطاقة تعليمات الاختبار والحماية -->
+            <div class="bg-slate-950/70 border border-slate-800/80 rounded-2xl p-4 mb-6 space-y-2.5 text-xs sm:text-sm text-slate-300">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                    <span>عدد الأسئلة: <strong class="text-white">20 سؤالاً عشوائياً</strong> من بنك الأسئلة.</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                    <span>مدة الاختبار: <strong class="text-white">40 دقيقة</strong> (يُغلق تلقائياً عند الانتهاء).</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+                    <span>نظام مراقبة صارم: <strong class="text-rose-300">يمنع تصوير الشاشة، النسخ، أو فتح أدوات الذكاء الاصطناعي</strong>.</span>
+                </div>
+            </div>
+
+            <!-- نموذج كلمة المرور -->
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label for="passwordInput" class="block text-sm font-semibold text-slate-300 mb-2">كلمة مرور الدخول</label>
+                    <div class="relative">
+                        <input type="password" id="passwordInput" required autocomplete="off"
+                            placeholder="أدخل كلمة المرور..."
+                            class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl px-4 py-3.5 text-white text-center font-mono tracking-wider text-base outline-none transition">
+                        <button type="button" id="togglePasswordBtn" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1" aria-label="إظهار كلمة المرور">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <p id="loginErrorMsg" class="text-rose-400 text-xs mt-2 hidden text-center font-semibold">كلمة المرور غير صحيحة! يرجى المحاولة مرة أخرى.</p>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-l from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-bold text-base shadow-lg shadow-indigo-600/25 transition active:scale-[0.99] flex items-center justify-center gap-2">
+                    <span>دخول وبدء الاختبار</span>
+                    <svg class="w-5 h-5 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 2. شاشة الاختبار (Exam Screen) -->
+    <!-- ========================================== -->
+    <div id="examScreen" class="hidden flex-1 flex-col max-w-4xl w-full mx-auto p-3 sm:p-6">
+        
+        <!-- الشريط العلوي: العداد التنازلي + رقم السؤال + زر الإنهاء -->
+        <header class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 mb-4 flex flex-wrap items-center justify-between gap-3 shadow-lg sticky top-2 z-20">
+            <!-- المؤقت -->
+            <div id="timerBox" class="flex items-center gap-2 bg-slate-950 border border-slate-800 px-3.5 py-2 rounded-xl">
+                <svg class="w-5 h-5 text-amber-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span class="text-xs text-slate-400 hidden sm:inline">الوقت المتبقي:</span>
+                <span id="timerDisplay" class="font-mono font-bold text-base sm:text-lg text-amber-400 tracking-wider">40:00</span>
+            </div>
+
+            <!-- مؤشر التقدم -->
+            <div class="flex items-center gap-2">
+                <span class="text-xs sm:text-sm text-slate-400">السؤال</span>
+                <span id="currentQNum" class="px-3 py-1 rounded-lg bg-indigo-600/20 border border-indigo-500/40 text-indigo-300 font-bold text-sm sm:text-base">1 / 20</span>
+            </div>
+
+            <!-- زر تسليم الاختبار -->
+            <button id="finishExamTopBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs sm:text-sm transition">
+                إنهاء وتسليم
+            </button>
+        </header>
+
+        <!-- شريط أرقام الأسئلة السريع -->
+        <div id="questionPalette" class="flex gap-1.5 overflow-x-auto pb-2 mb-4 no-scrollbar">
+            <!-- يتم توليد الأزرار عبر JS -->
+        </div>
+
+        <!-- بطاقة السؤال والخيارات (تخضع للضبابية الفورية عند الاشتباه) -->
+        <section id="protectedExamContainer" class="flex-1 flex flex-col space-y-4 transition-all duration-150">
+            
+            <!-- نص السؤال والمخرجات المطلوبة -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-md">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-slate-800 text-slate-300">المطلوب برمجياً</span>
+                    <span class="text-xs text-slate-500 flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                        حماية نشطة
+                    </span>
+                </div>
+                <p id="questionPrompt" class="text-base sm:text-lg font-bold text-white mb-3 leading-relaxed"></p>
+                
+                <!-- صندوق المخرجات المتوقعة -->
+                <div id="expectedOutputBox" class="bg-slate-950 border-r-4 border-indigo-500 rounded-xl p-3.5 font-mono text-sm sm:text-base text-cyan-300 whitespace-pre-wrap leading-relaxed"></div>
+            </div>
+
+            <!-- الخيارات البرمجية الأربعة -->
+            <div id="optionsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                <!-- يتم توليد الخيارات البرمجية هنا -->
+            </div>
+        </section>
+
+        <!-- أزرار التنقل السفلية -->
+        <footer class="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between gap-3">
+            <button id="prevBtn" class="flex-1 sm:flex-none sm:w-36 py-3 px-5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-sm sm:text-base transition flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+                <span>السابق</span>
+            </button>
+
+            <button id="nextBtn" class="flex-1 sm:flex-none sm:w-40 py-3 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+                <span id="nextBtnText">التالي</span>
+                <svg class="w-5 h-5 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+            </button>
+        </footer>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 3. شاشة النتيجة والمراجعة (Result Screen) -->
+    <!-- ========================================== -->
+    <div id="resultScreen" class="hidden flex-1 flex-col max-w-4xl w-full mx-auto p-4 sm:p-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 text-center shadow-2xl mb-6">
+            <div id="resultBadgeIcon" class="w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center"></div>
+            
+            <h2 id="resultHeading" class="text-2xl sm:text-3xl font-extrabold text-white mb-2">اكتمل الاختبار</h2>
+            <p id="terminationReasonBanner" class="text-sm sm:text-base text-slate-300 mb-6"></p>
+
+            <!-- بطاقات الإحصائيات -->
+            <div class="grid grid-cols-3 gap-3 sm:gap-4 max-w-lg mx-auto mb-6">
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 sm:p-4">
+                    <div class="text-xs text-slate-400 mb-1">النتيجة النهائية</div>
+                    <div id="finalScoreText" class="text-xl sm:text-2xl font-extrabold text-indigo-400">0 / 20</div>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 sm:p-4">
+                    <div class="text-xs text-slate-400 mb-1">النسبة المئوية</div>
+                    <div id="finalPercentText" class="text-xl sm:text-2xl font-extrabold text-emerald-400">0%</div>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 sm:p-4">
+                    <div class="text-xs text-slate-400 mb-1">المخالفات الأمنية</div>
+                    <div id="violationCountText" class="text-xl sm:text-2xl font-extrabold text-rose-400">0</div>
+                </div>
+            </div>
+
+            <button id="restartBtn" class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition">
+                العودة لشاشة الدخول
+            </button>
+        </div>
+
+        <!-- ملخص مراجعة الإجابات -->
+        <div class="space-y-4">
+            <h3 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                </svg>
+                <span>ملخص مراجعة الأسئلة والإجابات</span>
+            </h3>
+            <div id="reviewList" class="space-y-4 pb-8">
+                <!-- يتم توليد بطاقات المراجعة هنا -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * بنك الأسئلة البرمجية الكامل (مستخرج ومنقح بدقة من ملف PDF المرفق)
+         * ============================================================================
+         */
+        const QUESTION_BANK = [
+            {
+                id: 1,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "مرحبا.",
+                options: [
+                    'let greeting = "مرحبا.";\ngreeting;',
+                    'let greeting = "مرحبا.";\nconsole.log(greeting);',
+                    'let greeting < "مرحبا.";\ngreeting;',
+                    'let greeting < "مرحبا.";\nconsole.log(greeting);'
+                ],
+                correct: 1
+            },
+            {
+                id: 2,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "10",
+                options: [
+                    'let num1 = 3;\nlet num2 = 7;\nconsole.log(num1 + num2);',
+                    'let num1 = 3;\nlet num2 = 7;\nconsole.log(num1 * num2);',
+                    'let num1 3;\nlet num2 7;\nconsole.log(num1 + num2);',
+                    'let num1 3;\nlet num2 7;\nconsole.log(num1 * num2);'
+                ],
+                correct: 0
+            },
+            {
+                id: 3,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "12",
+                options: [
+                    'let time = 10;\ntime > time + 2;\ntime;',
+                    'let time = 10;\ntime = time + 2;\nconsole.log(time);',
+                    'let time = 10;\ntime > time + 2;\nconsole.log(time);',
+                    'let time = 10;\ntime = time + 2;\ntime;'
+                ],
+                correct: 1
+            },
+            {
+                id: 4,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "البرتقال والتفاح لهما نفس التكلفة.",
+                options: [
+                    'let orangePrice = 150;\nlet applePrice = 150;\nif (orangePrice == applePrice) {\n  console.log("البرتقال والتفاح لهما نفس التكلفة.");\n}',
+                    'if (orangePrice > applePrice) {\n  console.log("البرتقال والتفاح لهما نفس التكلفة.");\n}\nlet orangePrice = 150;\nlet applePrice = 150;',
+                    'if (orangePrice == applePrice) {\n  console.log("البرتقال والتفاح لهما نفس التكلفة.");\n}\nlet orangePrice = 150;\nlet applePrice = 150;',
+                    'let orangePrice = 150;\nlet applePrice = 150;\nif (orangePrice > applePrice) {\n  console.log("البرتقال والتفاح لهما نفس التكلفة.");\n}'
+                ],
+                correct: 0
+            },
+            {
+                id: 5,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "يمكنك شراء كتاب.",
+                options: [
+                    'let bookPrice = 1500;\nlet myWallet = 10000;\nif (myWallet > bookPrice) {\n  console.log("يمكنك شراء كتاب.");\n} else {\n  console.log("ليس هناك ما يكفي من المال");\n}',
+                    'if (myWallet < bookPrice) {\n  console.log("يمكنك شراء كتاب.");\n} else {\n  console.log("ليس هناك ما يكفي من المال");\n}\nlet bookPrice = 1500;\nlet myWallet = 10000;',
+                    'if (myWallet > bookPrice) {\n  console.log("يمكنك شراء كتاب.");\n} else {\n  console.log("ليس هناك ما يكفي من المال");\n}\nlet bookPrice = 1500;\nlet myWallet = 10000;',
+                    'let bookPrice = 1500;\nlet myWallet = 10000;\nif (myWallet < bookPrice) {\n  console.log("يمكنك شراء كتاب.");\n} else {\n  console.log("ليس هناك ما يكفي من المال");\n}'
+                ],
+                correct: 0
+            },
+            {
+                id: 6,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "3",
+                options: [
+                    'let num1 = 18;\nlet num2 = 15;\nconsole.log(num1 / num2);',
+                    'let num1 = 18;\nlet num2 = 15;\nnum1 - num2;',
+                    'let num1 = 18;\nlet num2 = 15;\nnum1 / num2;',
+                    'let num1 = 18;\nlet num2 = 15;\nconsole.log(num1 - num2);'
+                ],
+                correct: 3
+            },
+            {
+                id: 7,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "الجميع يمكنه الدخول.",
+                options: [
+                    'if (peopleNum > venueCapacity) {\n  console.log("تم تجاوز السعة المحددة.");\n} else if (peopleNum < venueCapacity) {\n  console.log("الجميع يمكنه الدخول.");\n} else {\n  console.log("ممتلئ تماما");\n}\nlet peopleNum = 180;\nlet venueCapacity = 200;',
+                    'let peopleNum = 180;\nlet venueCapacity = 200;\nif (peopleNum > venueCapacity) {\n  console.log("تم تجاوز السعة المحددة.");\n} else if {\n  console.log("الجميع يمكنه الدخول.");\n} else {\n  console.log("ممتلئ تماما");\n}',
+                    'let peopleNum = 180;\nlet venueCapacity = 200;\nif (peopleNum > venueCapacity) {\n  console.log("تم تجاوز السعة المحددة.");\n} else if (peopleNum < venueCapacity) {\n  console.log("الجميع يمكنه الدخول.");\n} else {\n  console.log("ممتلئ تماما");\n}',
+                    'let peopleNum = 180;\nlet venueCapacity = 200;\nif (peopleNum == venueCapacity) {\n  console.log("الجميع يمكنه الدخول.");\n}'
+                ],
+                correct: 2
+            },
+            {
+                id: 8,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "لقد زادت مدخراتك.\n200,000 ين",
+                options: [
+                    'let savingBalance = "100,000 ين";\nsavingBalance("200,000 ين");\nconsole.log("لقد زادت مدخراتك.");\nconsole.log(savingBalance);',
+                    'let savingBalance = "100,000 ين";\nconsole.log("لقد زادت مدخراتك.");\nconsole.log(savingBalance);\nsavingBalance("200,000 ين");',
+                    'let savingBalance = "100,000 ين";\nconsole.log("لقد زادت مدخراتك.");\nconsole.log(savingBalance);\nsavingBalance = "200,000 ين";',
+                    'let savingBalance = "100,000 ين";\nsavingBalance = "200,000 ين";\nconsole.log("لقد زادت مدخراتك.");\nconsole.log(savingBalance);'
+                ],
+                correct: 3
+            },
+            {
+                id: 9,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "100",
+                options: [
+                    'let num = 10;\nconsole.log(num * num);',
+                    'let num = 10;\nconsole.log(num + num);',
+                    'console.log(num * num);\nlet num = 10;',
+                    'console.log(num + num);\nlet num = 10;'
+                ],
+                correct: 0
+            },
+            {
+                id: 10,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "مطلوب الحجز عبر الهاتف.",
+                options: [
+                    'let peopleNum = 10;\nif (peopleNum > 8) {\n  console.log("مطلوب الحجز عبر الهاتف.");\n}',
+                    'let peopleNum 10;\nif (peopleNum < 8) {\n  console.log("مطلوب الحجز عبر الهاتف.");\n}',
+                    'let peopleNum = 10;\nif (peopleNum < 8) {\n  console.log("مطلوب الحجز عبر الهاتف.");\n}',
+                    'let peopleNum 10;\nif (peopleNum > 8) {\n  console.log("مطلوب الحجز عبر الهاتف.");\n}'
+                ],
+                correct: 0
+            },
+            {
+                id: 11,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "1500\nليس لديك ما يكفي من المال.",
+                options: [
+                    'let orangePrice = 300;\nlet orangeNum = 5;\nlet totalCost = 0;\ntotalCost = orangePrice * orangeNum;\nconsole.log(totalCost);\nif (totalCost < 1000) {\n  console.log("يمكنك شراءه.");\n} else {\n  console.log("ليس لديك ما يكفي من المال.");\n}',
+                    'let orangePrice = 300;\nlet orangeNum = 5;\nlet totalCost = 0;\ntotalCost = orangePrice * orangeNum;\nconsole.log(totalCost);\nif (totalCost > 1000) {\n  console.log("يمكنك شراءه.");\n} else {\n  console.log("ليس لديك ما يكفي من المال.");\n}',
+                    'let orangePrice = 300;\nlet orangeNum = 5;\nlet totalCost = 0;\ntotalCost = orangePrice / orangeNum;\nconsole.log(totalCost);\nif (totalCost < 1000) {\n  console.log("يمكنك شراءه.");\n} else {\n  console.log("ليس لديك ما يكفي من المال.");\n}',
+                    'let orangePrice = 300;\nlet orangeNum = 5;\nlet totalCost = 0;\ntotalCost = orangePrice / orangeNum;\nconsole.log(totalCost);\nif (totalCost > 1000) {\n  console.log("يمكنك شراءه.");\n} else {\n  console.log("ليس لديك ما يكفي من المال.");\n}'
+                ],
+                correct: 1
+            },
+            {
+                id: 12,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "لقد نجحت.",
+                options: [
+                    'let score = 80;\nlet borderline = 60;\nif (score < borderline) {\n  console.log("لقد نجحت.");\n}',
+                    'let score = 80;\nlet borderline = 60;\nif (score > borderline) {\n  "لقد نجحت.";\n}',
+                    'let score = 80;\nlet borderline = 60;\nif (score > borderline) {\n  console.log("لقد نجحت.");\n}',
+                    'let score = 80;\nlet borderline = 60;\nif (score < borderline) {\n  "لقد نجحت.";\n}'
+                ],
+                correct: 2
+            },
+            {
+                id: 13,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "سأشتري نظام تحديد المواقع في السيارة من السوق الخارجي\nنظام تحديد المواقع من السوق الخارجي",
+                options: [
+                    'let element = "نظام تحديد الموقع في السيارة";\nif (element < "نظام تحديد الموقع في السيارة") {\n  console.log("سأشتري نظام تحديد المواقع في السيارة من السوق الخارجي");\n  element = "نظام تحديد المواقع من السوق الخارجي";\n}\nconsole.log(element);',
+                    'let element = "نظام تحديد الموقع في السيارة";\nif (element == "نظام تحديد الموقع في السيارة") {\n  console.log("سأشتري نظام تحديد المواقع في السيارة من السوق الخارجي");\n  element = "نظام تحديد المواقع من السوق الخارجي";\n}\nconsole.log(element);',
+                    'let element = "نظام تحديد الموقع في السيارة";\nif (element == "نظام تحديد الموقع في السيارة") {\n  console.log("سأشتري نظام تحديد المواقع في السيارة من السوق الخارجي");\n  element - "نظام تحديد المواقع من السوق الخارجي";\n}\nconsole.log(element);',
+                    'let element = "نظام تحديد الموقع في السيارة";\nif (element = "نظام تحديد الموقع في السيارة") {\n  console.log("سأشتري نظام تحديد المواقع في السيارة من السوق الخارجي");\n  element = "نظام تحديد المواقع من السوق الخارجي";\n}\nconsole.log(element);'
+                ],
+                correct: 1
+            },
+            {
+                id: 14,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "التصحيح مطلوب.",
+                options: [
+                    'let errorCount = 5;\nif (errorCount == 0) {\n  console.log("لا حاجة للتصحيح.");\n} else {\n  console.log("التصحيح مطلوب.");\n}',
+                    'let errorCount = 5;\nif (errorCount > 0) {\n  console.log("لا حاجة للتصحيح.");\n} else {\n  console.log("التصحيح مطلوب.");\n}',
+                    'let errorCount = 5;\nif (errorCount == 0) {\n  console.log("لا حاجة للتصحيح.");\n} if {\n  console.log("التصحيح مطلوب.");\n}',
+                    'let errorCount = 5;\nif (errorCount > 0) {\n  console.log("لا حاجة للتصحيح.");\n} if {\n  console.log("التصحيح مطلوب.");\n}'
+                ],
+                correct: 0
+            },
+            {
+                id: 15,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "الوقود ممتلئ.",
+                options: [
+                    'let fuel 100;\nif (fuel == 100) {\n  console.log("الوقود ممتلئ.");\n}',
+                    'let fuel 100;\nif (fuel > 100) {\n  console.log("الوقود ممتلئ.");\n}',
+                    'let fuel = 100;\nif (fuel > 100) {\n  console.log("الوقود ممتلئ.");\n}',
+                    'let fuel = 100;\nif (fuel == 100) {\n  console.log("الوقود ممتلئ.");\n}'
+                ],
+                correct: 3
+            },
+            {
+                id: 16,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "نفس العمر.",
+                options: [
+                    'let akiraAge = 20;\nlet myAge = 20;\nif (akiraAge > myAge) {\n  console.log("أكيرا أكبر سنا.");\n} else (akiraAge < myAge) {\n  console.log("أكيرا أصغر سنا.");\n} if {\n  console.log("نفس العمر.");\n}',
+                    'let akiraAge = 20;\nlet myAge = 20;\nif (akiraAge > myAge) {\n  console.log("أكيرا أكبر سنا.");\n} else if (akiraAge < myAge) {\n  console.log("أكيرا أصغر سنا.");\n} if {\n  console.log("نفس العمر.");\n}',
+                    'let akiraAge = 20;\nlet myAge = 20;\nif (akiraAge > myAge) {\n  console.log("أكيرا أكبر سنا.");\n} else (akiraAge < myAge) {\n  console.log("أكيرا أصغر سنا.");\n} else {\n  console.log("نفس العمر.");\n}',
+                    'let akiraAge = 20;\nlet myAge = 20;\nif (akiraAge > myAge) {\n  console.log("أكيرا أكبر سنا.");\n} else if (akiraAge < myAge) {\n  console.log("أكيرا أصغر سنا.");\n} else {\n  console.log("نفس العمر.");\n}'
+                ],
+                correct: 3
+            },
+            {
+                id: 17,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "نحن نؤجر قاعات اجتماعات كبيرة.",
+                options: [
+                    'let peopleNum = 25;\nif (peopleNum < 10) {\n  console.log("نحن نؤجر قاعات اجتماعات صغيرة.");\n} else if (peopleNum < 30) {\n  console.log("نحن نؤجر قاعات اجتماعات كبيرة.");\n} else {\n  console.log("لا تتوفر غرف اجتماعات مناسبة.");\n}',
+                    'let peopleNum = 25;\nif else (peopleNum < 10) {\n  console.log("نحن نؤجر قاعات اجتماعات صغيرة.");\n} else (peopleNum < 30) {\n  console.log("نحن نؤجر قاعات اجتماعات كبيرة.");\n} else {\n  console.log("لا تتوفر غرف اجتماعات مناسبة.");\n}',
+                    'let peopleNum = 25;\nif else (peopleNum < 10) {\n  console.log("نحن نؤجر قاعات اجتماعات صغيرة.");\n} else if (peopleNum < 30) {\n  console.log("نحن نؤجر قاعات اجتماعات كبيرة.");\n} else {\n  console.log("لا تتوفر غرف اجتماعات مناسبة.");\n}',
+                    'let peopleNum = 25;\nif (peopleNum < 10) {\n  console.log("نحن نؤجر قاعات اجتماعات صغيرة.");\n} else (peopleNum < 30) {\n  console.log("نحن نؤجر قاعات اجتماعات كبيرة.");\n} else {\n  console.log("لا تتوفر غرف اجتماعات مناسبة.");\n}'
+                ],
+                correct: 0
+            },
+            {
+                id: 18,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "تاكويا أطول مني.",
+                options: [
+                    'let takuyaHeight = 170;\nlet myHeight = 160;\nif (takuyaHeight < myHeight) {\n  "تاكويا أقصر مني.";\n} else (takuyaHeight > myHeight) {\n  "تاكويا أطول مني.";\n} else {\n  "تاكويا هو نفس طولي.";\n}',
+                    'let takuyaHeight = 170;\nlet myHeight = 160;\nif (takuyaHeight < myHeight) {\n  console.log("تاكويا أقصر مني.");\n} else (takuyaHeight > myHeight) {\n  console.log("تاكويا أطول مني.");\n} else {\n  console.log("تاكويا هو نفس طولي.");\n}',
+                    'let takuyaHeight = 170;\nlet myHeight = 160;\nif (takuyaHeight < myHeight) {\n  console.log("تاكويا أقصر مني.");\n} else if (takuyaHeight > myHeight) {\n  console.log("تاكويا أطول مني.");\n} else {\n  console.log("تاكويا هو نفس طولي.");\n}',
+                    'let takuyaHeight = 170;\nlet myHeight = 160;\nif (takuyaHeight > myHeight) {\n  "تاكويا أطول مني.";\n}'
+                ],
+                correct: 2
+            },
+            {
+                id: 19,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "على الأرجح لا تحتاج إلى مظلة.",
+                options: [
+                    'let weather = "مشمس";\nif {\n  console.log("دعونا نحضر مظلة.");\n} else {\n  console.log("على الأرجح لا تحتاج إلى مظلة.");\n}',
+                    'let weather = "مشمس";\nif (weather == "ممطر") {\n  console.log("دعونا نحضر مظلة.");\n} else {\n  console.log("على الأرجح لا تحتاج إلى مظلة.");\n}',
+                    'let weather = "مشمس";\nif {\n  console.log("دعونا نحضر مظلة.");\n} if {\n  console.log("على الأرجح لا تحتاج إلى مظلة.");\n}',
+                    'let weather = "مشمس";\nif (weather == "ممطر") {\n  console.log("دعونا نحضر مظلة.");\n} if {\n  console.log("على الأرجح لا تحتاج إلى مظلة.");\n}'
+                ],
+                correct: 1
+            },
+            {
+                id: 20,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "صديقي أكبر سنا.",
+                options: [
+                    'let myAge = 10;\nlet friendAge = 12;\nif (myAge > friendAge) {\n  console.log("أنا أكبر سنا.");\n  else {\n    console.log("صديقي أكبر سنا.");\n  }\n}',
+                    'let myAge == 10;\nlet friendAge == 12;\nif (myAge > friendAge) {\n  console.log("أنا أكبر سنا.");\n} else {\n  console.log("صديقي أكبر سنا.");\n}',
+                    'let myAge = 10;\nlet friendAge = 12;\nif (myAge > friendAge) {\n  console.log("أنا أكبر سنا.");\n} else {\n  console.log("صديقي أكبر سنا.");\n}',
+                    'let myAge == 10;\nlet friendAge == 12;\nif (myAge > friendAge) {\n  console.log("أنا أكبر سنا.");\n  else {\n    console.log("صديقي أكبر سنا.");\n  }\n}'
+                ],
+                correct: 2
+            },
+            {
+                id: 21,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "بعد الساعة 7 مساءً، سيبدأ وقت الخصومات.\n400",
+                options: [
+                    'let foodPrice = 500;\nlet time = 21;\nif {\n  console.log("بعد الساعة 7 مساءً، سيبدأ وقت الخصومات.");\n  foodPrice = foodPrice + 100;\n  console.log(foodPrice);\n}',
+                    'let foodPrice = 500;\nlet time = 21;\nif (time >= 19) {\n  console.log("بعد الساعة 7 مساءً، سيبدأ وقت الخصومات.");\n  foodPrice = foodPrice - 100;\n  console.log(foodPrice);\n}',
+                    'let foodPrice = 500;\nlet time = 21;\nif (time >= 19) {\n  console.log("بعد الساعة 7 مساءً، سيبدأ وقت الخصومات.");\n  foodPrice = foodPrice + 100;\n  console.log(foodPrice);\n}',
+                    'let foodPrice = 500;\nlet time = 21;\nif {\n  console.log("بعد الساعة 7 مساءً، سيبدأ وقت الخصومات.");\n  foodPrice = foodPrice - 100;\n  console.log(foodPrice);\n}'
+                ],
+                correct: 1
+            },
+            {
+                id: 22,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "أحسنت!",
+                options: [
+                    'let score = 10;\n(score == 10) {\n  "أحسنت!";\n}',
+                    'let score = 10;\nif (score == 10) {\n  console.log("أحسنت!");\n}',
+                    'let score = 10;\n(score == 10) {\n  console.log("أحسنت!");\n}',
+                    'let score = 10;\nif (score == 10) {\n  "أحسنت!";\n}'
+                ],
+                correct: 1
+            },
+            {
+                id: 23,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "175",
+                options: [
+                    'let myHeight > 170;\nmyHeight > myHeight + 5;\nconsole.log(myHeight);',
+                    'let myHeight = 170;\nmyHeight > myHeight + 5;\nconsole.log(myHeight);',
+                    'let myHeight > 170;\nmyHeight = myHeight + 5;\nconsole.log(myHeight);',
+                    'let myHeight = 170;\nmyHeight = myHeight + 5;\nconsole.log(myHeight);'
+                ],
+                correct: 3
+            },
+            {
+                id: 24,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "تم تحديث نتيجة الرياضيات.\nالنتيجة الإجمالية هي كما يلي:\n180",
+                options: [
+                    'let mathScore = 90;\nlet englishScore = 80;\nlet totalScore = 0;\nconsole.log("تم تحديث نتيجة الرياضيات.");\nmathScore > 100;\ntotalScore > mathScore + englishScore;\nconsole.log("النتيجة الإجمالية هي كما يلي:");\nconsole.log(totalScore);',
+                    'let mathScore = 90;\nlet englishScore = 80;\nlet totalScore = 0;\nconsole.log("تم تحديث نتيجة الرياضيات.");\nmathScore = 100;\ntotalScore = mathScore - englishScore;\nconsole.log("النتيجة الإجمالية هي كما يلي:");\nconsole.log(totalScore);',
+                    'let mathScore = 90;\nlet englishScore = 80;\nlet totalScore = 0;\nconsole.log("تم تحديث نتيجة الرياضيات.");\nmathScore = 100;\ntotalScore = mathScore + englishScore;\nconsole.log("النتيجة الإجمالية هي كما يلي:");\nconsole.log(totalScore);',
+                    'let mathScore = 90;\nlet englishScore = 80;\nlet totalScore = 0;\nconsole.log("تم تحديث نتيجة الرياضيات.");\nmathScore > 100;\ntotalScore > mathScore - englishScore;\nconsole.log("النتيجة الإجمالية هي كما يلي:");\nconsole.log(totalScore);'
+                ],
+                correct: 2
+            },
+            {
+                id: 25,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "زيادة عن السعة الاستيعابية",
+                options: [
+                    'let passengers = 12;\nlet additionalPassengers = 4;\nlet capacity = 15;\nelse ((passengers + additionalPassengers) > capacity) {\n  console.log("زيادة عن السعة الاستيعابية");\n} else {\n  console.log("البدء في التحرك");\n}',
+                    'let passengers = 12;\nlet additionalPassengers = 4;\nlet capacity = 15;\nelse ((passengers / additionalPassengers) > capacity) {\n  console.log("زيادة عن السعة الاستيعابية");\n} else {\n  console.log("البدء في التحرك");\n}',
+                    'let passengers = 12;\nlet additionalPassengers = 4;\nlet capacity = 15;\nif ((passengers / additionalPassengers) > capacity) {\n  console.log("زيادة عن السعة الاستيعابية");\n} else {\n  console.log("البدء في التحرك");\n}',
+                    'let passengers = 12;\nlet additionalPassengers = 4;\nlet capacity = 15;\nif ((passengers + additionalPassengers) > capacity) {\n  console.log("زيادة عن السعة الاستيعابية");\n} else {\n  console.log("البدء في التحرك");\n}'
+                ],
+                correct: 3
+            },
+            {
+                id: 26,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "توقف الآن.",
+                options: [
+                    'let signal = "أخضر";\nsignal == "أصفر";\nif (signal == "أحمر") {\n  console.log("لا تستمر.");\n} else (signal == "أصفر") {\n  console.log("توقف الآن.");\n} else {\n  console.log("يمكنك المتابعة.");\n}',
+                    'let signal = "أخضر";\nsignal = "أصفر";\nif (signal == "أحمر") {\n  console.log("لا تستمر.");\n} else (signal == "أصفر") {\n  console.log("توقف الآن.");\n} else {\n  console.log("يمكنك المتابعة.");\n}',
+                    'let signal = "أخضر";\nsignal = "أصفر";\nif (signal == "أحمر") {\n  console.log("لا تستمر.");\n} else if (signal == "أصفر") {\n  console.log("توقف الآن.");\n} else {\n  console.log("يمكنك المتابعة.");\n}',
+                    'let signal = "أخضر";\nsignal == "أصفر";\nif (signal == "أحمر") {\n  console.log("لا تستمر.");\n} else if (signal == "أصفر") {\n  console.log("توقف الآن.");\n} else {\n  console.log("يمكنك المتابعة.");\n}'
+                ],
+                correct: 2
+            },
+            {
+                id: 27,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "لا يمكن حفظ الفيديو بسبب عدم وجود مساحة تخزين كافية.",
+                options: [
+                    'let videoSize = 25;\nlet freeCapacity = 20;\nif ((freeCapacity - videoSize) > 5) {\n  console.log("لا يزال بإمكانك حفظ الفيديو، فهناك مساحة كافية.");\n} else if ((freeCapacity - videoSize) < 0) {\n  console.log("لا يمكن حفظ الفيديو بسبب عدم وجود مساحة تخزين كافية.");\n} else {\n  console.log("يمكن حفظ الفيديو، لكن مساحة التخزين أصبحت منخفضة.");\n}',
+                    'let videoSize = 25;\nlet freeCapacity = 20;\nif ((freeCapacity + videoSize) > 5) {\n  console.log("لا يزال بإمكانك حفظ الفيديو، فهناك مساحة كافية.");\n} else if ((freeCapacity + videoSize) < 0) {\n  console.log("لا يمكن حفظ الفيديو بسبب عدم وجود مساحة تخزين كافية.");\n} else {\n  console.log("يمكن حفظ الفيديو، لكن مساحة التخزين أصبحت منخفضة.");\n}',
+                    'let videoSize = 25;\nlet freeCapacity = 20;\nif ((freeCapacity - videoSize) > 5) {\n  console.log("لا يزال بإمكانك حفظ الفيديو، فهناك مساحة كافية.");\n} else ((freeCapacity - videoSize) < 0) {\n  console.log("لا يمكن حفظ الفيديو بسبب عدم وجود مساحة تخزين كافية.");\n} else {\n  console.log("يمكن حفظ الفيديو، لكن مساحة التخزين أصبحت منخفضة.");\n}',
+                    'let videoSize = 25;\nlet freeCapacity = 20;\nif ((freeCapacity + videoSize) > 5) {\n  console.log("لا يزال بإمكانك حفظ الفيديو، فهناك مساحة كافية.");\n} else ((freeCapacity + videoSize) < 0) {\n  console.log("لا يمكن حفظ الفيديو بسبب عدم وجود مساحة تخزين كافية.");\n} else {\n  console.log("يمكن حفظ الفيديو، لكن مساحة التخزين أصبحت منخفضة.");\n}'
+                ],
+                correct: 0
+            },
+            {
+                id: 28,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "المبلغ الإجمالي هو 200 ينا.",
+                options: [
+                    'let order = "عصير البرتقال";\nif (order < "عصير التفاح") {\n  console.log("المبلغ الإجمالي هو 250 ينا.");\n} else if (order > "عصير البرتقال") {\n  console.log("المبلغ الإجمالي هو 200 ينا.");\n} else {\n  console.log("غير متوفر حاليا.");\n}',
+                    'let order = "عصير البرتقال";\nif (order == "عصير التفاح") {\n  console.log("المبلغ الإجمالي هو 250 ينا.");\n} else if (order == "عصير البرتقال") {\n  console.log("المبلغ الإجمالي هو 200 ينا.");\n} else {\n  console.log("غير متوفر حاليا.");\n}',
+                    'let order = "عصير البرتقال";\nif (order < "عصير التفاح") {\n  console.log("المبلغ الإجمالي هو 250 ينا.");\n} else (order < "عصير البرتقال") {\n  console.log("المبلغ الإجمالي هو 200 ينا.");\n} else {\n  console.log("غير متوفر حاليا.");\n}',
+                    'let order = "عصير البرتقال";\nif (order == "عصير التفاح") {\n  console.log("المبلغ الإجمالي هو 250 ينا.");\n} else (order == "عصير البرتقال") {\n  console.log("المبلغ الإجمالي هو 200 ينا.");\n} else {\n  console.log("غير متوفر حاليا.");\n}'
+                ],
+                correct: 1
+            },
+            {
+                id: 29,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "يرجى الشحن.",
+                options: [
+                    'let batteryPower = "فارغ";\nif (batteryPower == "ممتلىء") {\n  console.log("لا حاجة للشحن.");\n} if {\n  console.log("يرجى الشحن.");\n}',
+                    'let batteryPower = "فارغ";\nif (batteryPower = "ممتلىء") {\n  console.log("لا حاجة للشحن.");\n} if {\n  console.log("يرجى الشحن.");\n}',
+                    'let batteryPower = "فارغ";\nif (batteryPower == "ممتلىء") {\n  console.log("لا حاجة للشحن.");\n} else {\n  console.log("يرجى الشحن.");\n}',
+                    'let batteryPower = "فارغ";\nif (batteryPower = "ممتلىء") {\n  console.log("لا حاجة للشحن.");\n} else {\n  console.log("يرجى الشحن.");\n}'
+                ],
+                correct: 2
+            },
+            {
+                id: 30,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "سنصطحبك إلى طاولة.",
+                options: [
+                    'let peopleNum = 9;\nif else (peopleNum < 3) {\n  console.log("تفضل إلى طاولة عالية مشتركة.");\n} else if (peopleNum < 10) {\n  console.log("سنصطحبك إلى طاولة.");\n} else {\n  console.log("سنصطحبك إلى غرفة خاصة.");\n}',
+                    'let peopleNum = 9;\nif (peopleNum < 3) {\n  console.log("تفضل إلى طاولة عالية مشتركة.");\n} else (peopleNum < 10) {\n  console.log("سنصطحبك إلى طاولة.");\n} else {\n  console.log("سنصطحبك إلى غرفة خاصة.");\n}',
+                    'let peopleNum = 9;\nif (peopleNum < 3) {\n  console.log("تفضل إلى طاولة عالية مشتركة.");\n} else if (peopleNum < 10) {\n  console.log("سنصطحبك إلى طاولة.");\n} else {\n  console.log("سنصطحبك إلى غرفة خاصة.");\n}',
+                    'let peopleNum = 9;\nif else (peopleNum < 3) {\n  console.log("تفضل إلى طاولة عالية مشتركة.");\n} else (peopleNum < 10) {\n  console.log("سنصطحبك إلى طاولة.");\n} else {\n  console.log("سنصطحبك إلى غرفة خاصة.");\n}'
+                ],
+                correct: 2
+            },
+            {
+                id: 31,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "اجتاز",
+                options: [
+                    'let score = 65;\nlet borderScore = 50;\nif (score < borderScore) {\n  console.log("لم يجتاز");\n} else if {\n  console.log("اجتاز");\n}',
+                    'let score = 65;\nlet borderScore = 50;\nif (score > borderScore) {\n  console.log("لم يجتاز");\n} else if {\n  console.log("اجتاز");\n}',
+                    'let score = 65;\nlet borderScore = 50;\nif (score < borderScore) {\n  console.log("لم يجتاز");\n} else {\n  console.log("اجتاز");\n}',
+                    'let score = 65;\nlet borderScore = 50;\nif (score > borderScore) {\n  console.log("لم يجتاز");\n} else {\n  console.log("اجتاز");\n}'
+                ],
+                correct: 2
+            },
+            {
+                id: 32,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "سأتناول وجبة خفيفة.",
+                options: [
+                    'let action = "دراسة";\nlet timeZone = 16;\nif (timeZone > 15) {\n  action = "سأتناول وجبة خفيفة.";\n}\nconsole.log(action);',
+                    'let action = "دراسة";\nlet timeZone = 16;\nif (timeZone < 15) {\n  action("سأتناول وجبة خفيفة.");\n}\nconsole.log(action);',
+                    'let action = "دراسة";\nlet timeZone = 16;\nif (timeZone < 15) {\n  action = "سأتناول وجبة خفيفة.";\n}\nconsole.log(action);',
+                    'let action = "دراسة";\nlet timeZone = 16;\nif (timeZone > 15) {\n  action("سأتناول وجبة خفيفة.");\n}\nconsole.log(action);'
+                ],
+                correct: 0
+            },
+            {
+                id: 33,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "الحجم يتجاوز الحد المسموح به.",
+                options: [
+                    'let size - 200;\nif (size > 100) {\n  console.log("الحجم يتجاوز الحد المسموح به.");\n}',
+                    'let size - 200;\nif (size < 100) {\n  console.log("الحجم يتجاوز الحد المسموح به.");\n}',
+                    'let size = 200;\nif (size < 100) {\n  console.log("الحجم يتجاوز الحد المسموح به.");\n}',
+                    'let size = 200;\nif (size > 100) {\n  console.log("الحجم يتجاوز الحد المسموح به.");\n}'
+                ],
+                correct: 3
+            },
+            {
+                id: 34,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "الماء يغلي\nالماء يتجمد",
+                options: [
+                    'let waterTemp = 100;\nif (waterTemp == 100) {\n  console.log("الماء يغلي");\n}\nwaterTemp = -5;\nif (waterTemp < 0) {\n  console.log("الماء يتجمد");\n}',
+                    'let waterTemp = 100;\nif (waterTemp < 100) {\n  console.log("الماء يغلي");\n}\nwaterTemp = -5;\nif (waterTemp == 0) {\n  console.log("الماء يتجمد");\n}',
+                    'let waterTemp = 100;\nif (waterTemp < 100) {\n  console.log("الماء يغلي");\n}\nwaterTemp = -5;\nif (waterTemp < 0) {\n  console.log("الماء يتجمد");\n}',
+                    'let waterTemp = 100;\nif (waterTemp == 100) {\n  console.log("الماء يغلي");\n}\nwaterTemp = -5;\nif (waterTemp == 0) {\n  console.log("الماء يتجمد");\n}'
+                ],
+                correct: 0
+            },
+            {
+                id: 35,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "تبدأ المدرسة غدا.",
+                options: [
+                    'if (weekday == "الأحد") {\n  "تبدأ المدرسة غدا.";\n}\nlet weekday = "الأحد";',
+                    'let weekday = "الأحد";\nif (weekday == "الأحد") {\n  "تبدأ المدرسة غدا.";\n}',
+                    'if (weekday == "الأحد") {\n  console.log("تبدأ المدرسة غدا.");\n}\nlet weekday = "الأحد";',
+                    'let weekday = "الأحد";\nif (weekday == "الأحد") {\n  console.log("تبدأ المدرسة غدا.");\n}'
+                ],
+                correct: 3
+            },
+            {
+                id: 36,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "من فضلك توقف.",
+                options: [
+                    'let signal = "أصفر";\nif (signal == "أخضر") {\n  console.log("يمكنك المتابعة.");\n} else {\n  console.log("من فضلك توقف.");\n}',
+                    'let signal = "أصفر";\nelse if (signal == "أخضر") {\n  console.log("يمكنك المتابعة.");\n} else {\n  console.log("من فضلك توقف.");\n}',
+                    'if (signal == "أخضر") {\n  console.log("يمكنك المتابعة.");\n} else {\n  console.log("من فضلك توقف.");\n}\nlet signal = "أصفر";',
+                    'else if (signal == "أخضر") {\n  console.log("يمكنك المتابعة.");\n} else {\n  console.log("من فضلك توقف.");\n}\nlet signal = "أصفر";'
+                ],
+                correct: 0
+            },
+            {
+                id: 37,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "سعر البالغين",
+                options: [
+                    'let age = 8;\nif (age < 3) {\n  console.log("إنه مجاني.");\n} else if (age > 12) {\n  console.log("سعر البالغين");\n} else {\n  console.log("سعر الأطفال.");\n}\nage = age + 5;',
+                    'let age = 8;\nif (age < 3) {\n  console.log("إنه مجاني.");\n} else if (age > 12) {\n  console.log("سعر البالغين");\n} else if {\n  console.log("سعر الأطفال.");\n}\nage = age + 5;',
+                    'let age = 8;\nage = age + 5;\nif (age < 3) {\n  console.log("إنه مجاني.");\n} else if (age > 12) {\n  console.log("سعر البالغين");\n} else {\n  console.log("سعر الأطفال.");\n}',
+                    'let age = 8;\nage = age + 5;\nif (age < 3) {\n  console.log("إنه مجاني.");\n} else if (age > 12) {\n  console.log("سعر البالغين");\n} else if {\n  console.log("سعر الأطفال.");\n}'
+                ],
+                correct: 2
+            },
+            {
+                id: 38,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "عدد التفاح يساوي عدد البرتقال.",
+                options: [
+                    'if (appleNum == orangeNum) {\n  console.log("عدد التفاح يساوي عدد البرتقال.");\n} else {\n  console.log("عدد التفاح لا يساوي عدد البرتقال.");\n}\nlet appleNum = 10;\nlet orangeNum = 10;',
+                    'let appleNum = 10;\nlet orangeNum = 10;\nif (appleNum > orangeNum) {\n  console.log("عدد التفاح يساوي عدد البرتقال.");\n} else {\n  console.log("عدد التفاح لا يساوي عدد البرتقال.");\n}',
+                    'if (appleNum > orangeNum) {\n  console.log("عدد التفاح يساوي عدد البرتقال.");\n} else {\n  console.log("عدد التفاح لا يساوي عدد البرتقال.");\n}\nlet appleNum = 10;\nlet orangeNum = 10;',
+                    'let appleNum = 10;\nlet orangeNum = 10;\nif (appleNum == orangeNum) {\n  console.log("عدد التفاح يساوي عدد البرتقال.");\n} else {\n  console.log("عدد التفاح لا يساوي عدد البرتقال.");\n}'
+                ],
+                correct: 3
+            },
+            {
+                id: 39,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "سوف نجري قرعة",
+                options: [
+                    'let specialSeatNum = 30;\nlet applicationsNum = 25;\napplicationsNum > applicationsNum + 10;\n(specialSeatNum < applicationsNum) {\n  console.log("سوف نجري قرعة");\n}',
+                    'let specialSeatNum = 30;\nlet applicationsNum = 25;\napplicationsNum > applicationsNum + 10;\nif (specialSeatNum < applicationsNum) {\n  console.log("سوف نجري قرعة");\n}',
+                    'let specialSeatNum = 30;\nlet applicationsNum = 25;\napplicationsNum = applicationsNum + 10;\n(specialSeatNum < applicationsNum) {\n  console.log("سوف نجري قرعة");\n}',
+                    'let specialSeatNum = 30;\nlet applicationsNum = 25;\napplicationsNum = applicationsNum + 10;\nif (specialSeatNum < applicationsNum) {\n  console.log("سوف نجري قرعة");\n}'
+                ],
+                correct: 3
+            },
+            {
+                id: 40,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "يرجى إجراء الصيانة.",
+                options: [
+                    'let lampColor < "أصفر";\nif (lampColor == "أحمر") {\n  console.log("خارج الخدمة.");\n} else if (lampColor == "أصفر") {\n  console.log("يرجى إجراء الصيانة.");\n} else {\n  console.log("قيد التشغيل");\n}',
+                    'let lampColor = "أصفر";\nif (lampColor == "أحمر") {\n  console.log("خارج الخدمة.");\n} else if (lampColor == "أصفر") {\n  console.log("يرجى إجراء الصيانة.");\n} else {\n  console.log("قيد التشغيل");\n}',
+                    'let lampColor = "أصفر";\nif (lampColor == "أحمر") {\n  console.log("خارج الخدمة.");\n} else (lampColor == "أصفر") {\n  console.log("يرجى إجراء الصيانة.");\n} else {\n  console.log("قيد التشغيل");\n}',
+                    'let lampColor = "أصفر";\nif (lampColor > "أحمر") {\n  console.log("خارج الخدمة.");\n} else (lampColor == "أصفر") {\n  console.log("يرجى إجراء الصيانة.");\n} else {\n  console.log("قيد التشغيل");\n}'
+                ],
+                correct: 1
+            },
+            {
+                id: 41,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "لقد نجحت لأن متوسط الدرجات تجاوز 80.",
+                options: [
+                    'let japaneseScore = 90;\nlet mathScore = 100;\nlet average = (japaneseScore + mathScore) / 2;\nif (average < 80) {\n  console.log("لقد فشلت لأن متوسط الدرجة لم يتجاوز 80.");\n} else {\n  console.log("لقد نجحت لأن متوسط الدرجات تجاوز 80.");\n}',
+                    'let japaneseScore = 90;\nlet mathScore = 100;\nlet average = (japaneseScore - mathScore) / 2;\nif (average < 80) {\n  console.log("لقد فشلت لأن متوسط الدرجة لم يتجاوز 80.");\n} else {\n  console.log("لقد نجحت لأن متوسط الدرجات تجاوز 80.");\n}',
+                    'let japaneseScore = 90;\nlet mathScore = 100;\nlet average = (japaneseScore + mathScore) / 2;\nif (average < 80) {\n  console.log("لقد فشلت لأن متوسط الدرجة لم يتجاوز 80.");\n} if {\n  console.log("لقد نجحت لأن متوسط الدرجات تجاوز 80.");\n}',
+                    'let japaneseScore = 90;\nlet mathScore = 100;\nlet average = (japaneseScore - mathScore) / 2;\nif (average < 80) {\n  console.log("لقد فشلت لأن متوسط الدرجة لم يتجاوز 80.");\n} if {\n  console.log("لقد نجحت لأن متوسط الدرجات تجاوز 80.");\n}'
+                ],
+                correct: 0
+            },
+            {
+                id: 42,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "أنا أحب البيتزا",
+                options: [
+                    'let favoriteFood "بيتزا";\nif (favoriteFood == "بيتزا") {\n  console.log("أنا أحب البيتزا");\n}',
+                    'let favoriteFood = "بيتزا";\nif (favoriteFood = "بيتزا") {\n  console.log("أنا أحب البيتزا");\n}',
+                    'let favoriteFood = "بيتزا";\nif (favoriteFood == "بيتزا") {\n  console.log("أنا أحب البيتزا");\n}',
+                    'let favoriteFood = "بيتزا";\nif (favoriteFood > "بيتزا") {\n  console.log("أنا أحب البيتزا");\n}'
+                ],
+                correct: 2
+            },
+            {
+                id: 43,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "الحجز متاح الآن.",
+                options: [
+                    'let peopleNumLimit = 20;\nlet reservationPeopleNum = 10;\nelse (peopleNumLimit < reservationPeopleNum) {\n  console.log("الحجز متاح الآن.");\n} else {\n  console.log("الحجز غير متاح حاليا.");\n}',
+                    'let peopleNumLimit = 20;\nlet reservationPeopleNum = 10;\nif (peopleNumLimit > reservationPeopleNum) {\n  console.log("الحجز متاح الآن.");\n} else {\n  console.log("الحجز غير متاح حاليا.");\n}',
+                    'let peopleNumLimit = 20;\nlet reservationPeopleNum = 10;\nif (peopleNumLimit < reservationPeopleNum) {\n  console.log("الحجز متاح الآن.");\n} else {\n  console.log("الحجز غير متاح حاليا.");\n}',
+                    'let peopleNumLimit = 20;\nlet reservationPeopleNum = 10;\nelse (peopleNumLimit > reservationPeopleNum) {\n  console.log("الحجز متاح الآن.");\n} else {\n  console.log("الحجز غير متاح حاليا.");\n}'
+                ],
+                correct: 1
+            },
+            {
+                id: 44,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "يمكنك شراء هذا المنتج.",
+                options: [
+                    'let money = 2000;\nmoney = money + 2000;\nif (money > 3000) {\n  console.log("يمكنك شراء هذا المنتج.");\n} else {\n  console.log("لا يمكنك شراء هذا المنتج.");\n}',
+                    'let money = 2000;\nmoney > money + 2000;\nif (money > 3000) {\n  console.log("يمكنك شراء هذا المنتج.");\n} else {\n  console.log("لا يمكنك شراء هذا المنتج.");\n}',
+                    'let money = 2000;\nmoney + 2000 = money;\nif (money > 3000) {\n  console.log("يمكنك شراء هذا المنتج.");\n} else {\n  console.log("لا يمكنك شراء هذا المنتج.");\n}',
+                    'let money = 2000;\nmoney - 2000 = money;\nif (money > 3000) {\n  console.log("يمكنك شراء هذا المنتج.");\n} else {\n  console.log("لا يمكنك شراء هذا المنتج.");\n}'
+                ],
+                correct: 0
+            },
+            {
+                id: 45,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "سأشتري ليمونتين بقيمة 100 ين.\nسأشتري ثلاث حبات فراولة بقيمة 300 ين.\nرصيدي الحالي هو كما يلي.\n1900",
+                options: [
+                    'let money = 3000;\nconsole.log("سأشتري ليمونتين بقيمة 100 ين.");\nmoney = money - (100 * 2);\nconsole.log("سأشتري ثلاث حبات فراولة بقيمة 300 ين.");\nmoney = money - (300 * 3);\nconsole.log("رصيدي الحالي هو كما يلي.");\nconsole.log(money);',
+                    'let money = 3000;\nconsole.log("سأشتري ليمونتين بقيمة 100 ين.");\nmoney = money - (100 / 2);\nconsole.log("سأشتري ثلاث حبات فراولة بقيمة 300 ين.");\nmoney = money - (300 / 3);\nconsole.log("رصيدي الحالي هو كما يلي.");\nconsole.log(money);',
+                    'let money = 3000;\nconsole.log("سأشتري ليمونتين بقيمة 100 ين.");\nmoney = money - (100 + 2);\nconsole.log("سأشتري ثلاث حبات فراولة بقيمة 300 ين.");\nmoney = money - (300 + 3);\nconsole.log("رصيدي الحالي هو كما يلي.");\nconsole.log(money);',
+                    'let money = 3000;\nconsole.log("سأشتري ليمونتين بقيمة 100 ين.");\nmoney = money + (100 * 2);\nconsole.log("سأشتري ثلاث حبات فراولة بقيمة 300 ين.");\nmoney = money + (300 * 3);\nconsole.log("رصيدي الحالي هو كما يلي.");\nconsole.log(money);'
+                ],
+                correct: 0
+            },
+            {
+                id: 46,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "حلوى",
+                options: [
+                    'let pudding = "حلوى";\nconsole.log(pudding);',
+                    'let pudding < "حلوى";\nconsole.log(pudding);',
+                    'let pudding = "حلوى";\npudding;',
+                    'let pudding < "حلوى";\npudding;'
+                ],
+                correct: 0
+            },
+            {
+                id: 47,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "الخصومات متاحة.",
+                options: [
+                    'let visitNumber = 5;\nif (visitNumber > 3) {\n  console.log("الخصومات متاحة.");\n} else {\n  console.log("السعر العادي.");\n}',
+                    'let visitNumber = 5;\nif (visitNumber < 3) {\n  console.log("الخصومات متاحة.");\n} else {\n  console.log("السعر العادي.");\n}',
+                    'if (visitNumber < 3) {\n  console.log("الخصومات متاحة.");\n} else {\n  console.log("السعر العادي.");\n}\nlet visitNumber = 5;',
+                    'let visitNumber 5;\nif (visitNumber < 3) {\n  console.log("الخصومات متاحة.");\n} else {\n  console.log("السعر العادي.");\n}'
+                ],
+                correct: 0
+            },
+            {
+                id: 48,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "الطقس لن يكون جيدا غدا.",
+                options: [
+                    'let tomorrowWeather = "ممطر";\nif (tomorrowWeather == "مشمس") {\n  console.log("سيكون الطقس لطيفا غدا.");\n} if {\n  console.log("الطقس لن يكون جيدا غدا.");\n}',
+                    'let tomorrowWeather = "ممطر";\nif (tomorrowWeather == "مشمس") {\n  console.log("سيكون الطقس لطيفا غدا.");\n} else {\n  console.log("الطقس لن يكون جيدا غدا.");\n}',
+                    'if (tomorrowWeather == "مشمس") {\n  console.log("سيكون الطقس لطيفا غدا.");\n} else {\n  console.log("الطقس لن يكون جيدا غدا.");\n}\nlet tomorrowWeather = "ممطر";',
+                    'let tomorrowWeather = "ممطر";\nif (tomorrowWeather == "مشمس") {\n  console.log("سيكون الطقس لطيفا غدا.");\n} if (\n  console.log("الطقس لن يكون جيدا غدا.");\n)'
+                ],
+                correct: 1
+            },
+            {
+                id: 49,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "أرض\nسماء",
+                options: [
+                    'let place = "أرض";\nconsole.log(place);\nplace == "سماء";\nconsole.log(place);',
+                    'let place = "أرض";\nconsole.log(place);\nplace = "سماء";\nconsole.log(place);',
+                    'console.log(place);\nplace == "سماء";\nconsole.log(place);\nlet place = "أرض";',
+                    'console.log(place);\nplace = "سماء";\nconsole.log(place);\nlet place = "أرض";'
+                ],
+                correct: 1
+            },
+            {
+                id: 50,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "هذه هي القائمة الحالية.\nأرز بالكاري\nالقائمة سوف تتغير.\nطبق النودلز",
+                options: [
+                    'let menu = "أرز بالكاري";\nconsole.log("هذه هي القائمة الحالية.");\nconsole.log(menu);\nmenu == "طبق النودلز";\nconsole.log("القائمة سوف تتغير.");\nconsole.log(menu);',
+                    'let menu = "أرز بالكاري";\nconsole.log("هذه هي القائمة الحالية.");\nconsole.log(menu);\nmenu = "طبق النودلز";\nconsole.log("القائمة سوف تتغير.");\nconsole.log(menu);',
+                    'let menu = "أرز بالكاري";\nconsole.log("هذه هي القائمة الحالية.");\nconsole.log(menu);\nmenu > "طبق النودلز";\nconsole.log("القائمة سوف تتغير.");\nconsole.log(menu);',
+                    'let menu > "أرز بالكاري";\nconsole.log("هذه هي القائمة الحالية.");\nconsole.log(menu);\nmenu = "طبق النودلز";\nconsole.log("القائمة سوف تتغير.");\nconsole.log(menu);'
+                ],
+                correct: 1
+            },
+            {
+                id: 51,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "30\nالإجابة هي 20 أو أكثر.",
+                options: [
+                    'let num = 15;\nnum = num + 15;\nconsole.log(num);\nif (num < 20) {\n  console.log("الإجابة أقل من 20.");\n} if {\n  console.log("الإجابة هي 20 أو أكثر.");\n}',
+                    'let num = 15;\nnum = num + 15;\nconsole.log(num);\nif (num < 20) {\n  console.log("الإجابة أقل من 20.");\n} else {\n  console.log("الإجابة هي 20 أو أكثر.");\n}',
+                    'let num = 15;\nnum > num + 15;\nconsole.log(num);\nif (num < 20) {\n  console.log("الإجابة أقل من 20.");\n} else {\n  console.log("الإجابة هي 20 أو أكثر.");\n}',
+                    'let num = 15;\nnum = num - 15;\nconsole.log(num);\nif (num < 20) {\n  console.log("الإجابة أقل من 20.");\n} if {\n  console.log("الإجابة هي 20 أو أكثر.");\n}'
+                ],
+                correct: 1
+            },
+            {
+                id: 52,
+                prompt: "حدد البرنامج الذي يقوم بإخراج ما يلي:",
+                output: "بقي ثلاث دقائق حتى انتهاء العرض.",
+                options: [
+                    'let seconds = 180;\nlet minutes = seconds / 60;\nelse (minutes == 3) {\n  console.log("بقي ثلاث دقائق حتى انتهاء العرض.");\n}',
+                    'let seconds = 180;\nlet minutes = seconds * 60;\nelse (minutes == 3) {\n  console.log("بقي ثلاث دقائق حتى انتهاء العرض.");\n}',
+                    'let seconds = 180;\nlet minutes = seconds / 60;\nif (minutes == 3) {\n  console.log("بقي ثلاث دقائق حتى انتهاء العرض.");\n}',
+                    'let seconds = 180;\nlet minutes = seconds * 60;\nif (minutes == 3) {\n  console.log("بقي ثلاث دقائق حتى انتهاء العرض.");\n}'
+                ],
+                correct: 2
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * إدارة حالة التطبيق والمتغيرات العامة
+         * ============================================================================
+         */
+        const EXAM_PASSWORD = "John@85";
+        const QUESTIONS_PER_EXAM = 20;
+        const EXAM_DURATION_SECONDS = 40 * 60; // 40 دقيقة
+
+        let state = {
+            isExamActive: false,
+            selectedQuestions: [],
+            userAnswers: [],
+            currentIndex: 0,
+            remainingSeconds: EXAM_DURATION_SECONDS,
+            timerInterval: null,
+            violations: 0,
+            initialWidth: window.innerWidth,
+            initialHeight: window.innerHeight
+        };
+
+        // عناصر الواجهة
+        const els = {
+            loginScreen: document.getElementById('loginScreen'),
+            examScreen: document.getElementById('examScreen'),
+            resultScreen: document.getElementById('resultScreen'),
+            loginForm: document.getElementById('loginForm'),
+            passwordInput: document.getElementById('passwordInput'),
+            togglePasswordBtn: document.getElementById('togglePasswordBtn'),
+            loginErrorMsg: document.getElementById('loginErrorMsg'),
+            timerDisplay: document.getElementById('timerDisplay'),
+            timerBox: document.getElementById('timerBox'),
+            currentQNum: document.getElementById('currentQNum'),
+            questionPalette: document.getElementById('questionPalette'),
+            protectedExamContainer: document.getElementById('protectedExamContainer'),
+            questionPrompt: document.getElementById('questionPrompt'),
+            expectedOutputBox: document.getElementById('expectedOutputBox'),
+            optionsContainer: document.getElementById('optionsContainer'),
+            prevBtn: document.getElementById('prevBtn'),
+            nextBtn: document.getElementById('nextBtn'),
+            nextBtnText: document.getElementById('nextBtnText'),
+            finishExamTopBtn: document.getElementById('finishExamTopBtn'),
+            securityOverlay: document.getElementById('securityOverlay'),
+            securityReasonText: document.getElementById('securityReasonText'),
+            customModal: document.getElementById('customModal'),
+            modalTitle: document.getElementById('modalTitle'),
+            modalMessage: document.getElementById('modalMessage'),
+            modalConfirmBtn: document.getElementById('modalConfirmBtn'),
+            modalCancelBtn: document.getElementById('modalCancelBtn'),
+            resultBadgeIcon: document.getElementById('resultBadgeIcon'),
+            resultHeading: document.getElementById('resultHeading'),
+            terminationReasonBanner: document.getElementById('terminationReasonBanner'),
+            finalScoreText: document.getElementById('finalScoreText'),
+            finalPercentText: document.getElementById('finalPercentText'),
+            violationCountText: document.getElementById('violationCountText'),
+            reviewList: document.getElementById('reviewList'),
+            restartBtn: document.getElementById('restartBtn')
+        };
+
+        /**
+         * ============================================================================
+         * دوال مساعدة (صندوق التنبيه المخصص وخلط الأسئلة)
+         * ============================================================================
+         */
+        function showCustomDialog(title, message, showCancel = false, onConfirm = null) {
+            els.modalTitle.textContent = title;
+            els.modalMessage.textContent = message;
+            els.customModal.classList.remove('hidden');
+            els.customModal.classList.add('flex');
+
+            if (showCancel) {
+                els.modalCancelBtn.classList.remove('hidden');
+            } else {
+                els.modalCancelBtn.classList.add('hidden');
+            }
+
+            els.modalConfirmBtn.onclick = () => {
+                els.customModal.classList.add('hidden');
+                els.customModal.classList.remove('flex');
+                if (onConfirm) onConfirm();
+            };
+
+            els.modalCancelBtn.onclick = () => {
+                els.customModal.classList.add('hidden');
+                els.customModal.classList.remove('flex');
+            };
+        }
+
+        // خوارزمية Fisher-Yates لاختيار 20 سؤال عشوائي بدقة
+        function getRandomQuestions(bank, count) {
+            const copy = [...bank];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy.slice(0, count);
+        }
+
+        // تفعيل وضع ملء الشاشة
+        function enterFullScreen() {
+            const elem = document.documentElement;
+            try {
+                if (elem.requestFullscreen) {
+                    elem.requestFullscreen().catch(() => {});
+                } else if (elem.webkitRequestFullscreen) {
+                    elem.webkitRequestFullscreen();
+                } else if (elem.msRequestFullscreen) {
+                    elem.msRequestFullscreen();
+                }
+            } catch (err) {
+                console.warn("Fullscreen request blocked by browser policy:", err);
+            }
+        }
+
+        function exitFullScreen() {
+            try {
+                if (document.fullscreenElement || document.webkitFullscreenElement) {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen().catch(() => {});
+                    } else if (document.webkitExitFullscreen) {
+                        document.webkitExitFullscreen();
+                    }
+                }
+            } catch (err) {}
+        }
+
+        /**
+         * ============================================================================
+         * منطق تسجيل الدخول وبدء الاختبار
+         * ============================================================================
+         */
+        els.togglePasswordBtn.addEventListener('click', () => {
+            const type = els.passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            els.passwordInput.setAttribute('type', type);
+        });
+
+        els.loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const entered = els.passwordInput.value.trim();
+
+            if (entered === EXAM_PASSWORD) {
+                els.loginErrorMsg.classList.add('hidden');
+                els.passwordInput.value = '';
+                startExam();
+            } else {
+                els.loginErrorMsg.classList.remove('hidden');
+                els.passwordInput.classList.add('border-rose-500');
+                setTimeout(() => els.passwordInput.classList.remove('border-rose-500'), 1500);
+            }
+        });
+
+        function startExam() {
+            // تهيئة البيانات
+            state.selectedQuestions = getRandomQuestions(QUESTION_BANK, QUESTIONS_PER_EXAM);
+            state.userAnswers = new Array(QUESTIONS_PER_EXAM).fill(null);
+            state.currentIndex = 0;
+            state.remainingSeconds = EXAM_DURATION_SECONDS;
+            state.violations = 0;
+            state.isExamActive = true;
+
+            // تفعيل ملء الشاشة وتسجيل الأبعاد الأولية
+            enterFullScreen();
+            setTimeout(() => {
+                state.initialWidth = window.innerWidth;
+                state.initialHeight = window.innerHeight;
+            }, 500);
+
+            // تبديل الشاشات
+            els.loginScreen.classList.add('hidden');
+            els.resultScreen.classList.add('hidden');
+            els.examScreen.classList.remove('hidden');
+            els.examScreen.classList.add('flex');
+
+            buildQuestionPalette();
+            renderQuestion();
+            startTimer();
+        }
+
+        /**
+         * ============================================================================
+         * عرض الأسئلة وإدارة التنقل والمؤقت
+         * ============================================================================
+         */
+        function buildQuestionPalette() {
+            els.questionPalette.innerHTML = '';
+            state.selectedQuestions.forEach((_, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = idx + 1;
+                btn.className = 'w-8 h-8 sm:w-9 sm:h-9 rounded-lg font-bold text-xs sm:text-sm shrink-0 transition border';
+                btn.onclick = () => {
+                    state.currentIndex = idx;
+                    renderQuestion();
+                };
+                els.questionPalette.appendChild(btn);
+            });
+            updatePaletteStyles();
+        }
+
+        function updatePaletteStyles() {
+            const buttons = els.questionPalette.children;
+            for (let i = 0; i < buttons.length; i++) {
+                const btn = buttons[i];
+                const isCurrent = i === state.currentIndex;
+                const isAnswered = state.userAnswers[i] !== null;
+
+                btn.className = 'w-8 h-8 sm:w-9 sm:h-9 rounded-lg font-bold text-xs sm:text-sm shrink-0 transition border ';
+                if (isCurrent) {
+                    btn.className += 'bg-indigo-600 border-indigo-400 text-white scale-105 shadow-md';
+                } else if (isAnswered) {
+                    btn.className += 'bg-emerald-950/80 border-emerald-500/50 text-emerald-300';
+                } else {
+                    btn.className += 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-600';
+                }
+            }
+        }
+
+        function renderQuestion() {
+            const q = state.selectedQuestions[state.currentIndex];
+            const selectedOption = state.userAnswers[state.currentIndex];
+
+            els.currentQNum.textContent = `${state.currentIndex + 1} / ${QUESTIONS_PER_EXAM}`;
+            els.questionPrompt.textContent = q.prompt;
+            els.expectedOutputBox.textContent = q.output;
+
+            els.optionsContainer.innerHTML = '';
+
+            q.options.forEach((optCode, index) => {
+                const isSelected = selectedOption === index;
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `text-left rounded-2xl border-2 p-3.5 sm:p-4 transition-all flex flex-col justify-between group relative overflow-hidden ${
+                    isSelected 
+                        ? 'bg-indigo-950/60 border-indigo-500 shadow-lg shadow-indigo-500/10' 
+                        : 'bg-slate-900/90 border-slate-800 hover:border-slate-600'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between w-full mb-2.5 pb-2 border-b ${isSelected ? 'border-indigo-500/30' : 'border-slate-800'}">
+                        <span class="w-7 h-7 rounded-lg flex items-center justify-center font-sans font-bold text-xs ${
+                            isSelected ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-300 group-hover:bg-slate-700'
+                        }">${index + 1}</span>
+                        <span class="text-xs font-sans ${isSelected ? 'text-indigo-300 font-bold' : 'text-slate-500'}">
+                            ${isSelected ? '✓ تم الاختيار' : 'اضغط للاختيار'}
+                        </span>
+                    </div>
+                    <pre dir="ltr" class="font-mono text-xs sm:text-sm text-slate-100 overflow-x-auto w-full leading-relaxed whitespace-pre"><code>${escapeHTML(optCode)}</code></pre>
+                `;
+
+                card.onclick = () => {
+                    state.userAnswers[state.currentIndex] = index;
+                    renderQuestion();
+                };
+
+                els.optionsContainer.appendChild(card);
+            });
+
+            // تحديث حالة أزرار التنقل
+            els.prevBtn.disabled = state.currentIndex === 0;
+            if (state.currentIndex === QUESTIONS_PER_EXAM - 1) {
+                els.nextBtnText.textContent = "إنهاء الاختبار";
+                els.nextBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
+                els.nextBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+            } else {
+                els.nextBtnText.textContent = "التالي";
+                els.nextBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-500');
+                els.nextBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+            }
+
+            updatePaletteStyles();
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/&/g, "&amp;")
+                      .replace(/</g, "&lt;")
+                      .replace(/>/g, "&gt;")
+                      .replace(/"/g, "&quot;")
+                      .replace(/'/g, "&#039;");
+        }
+
+        els.prevBtn.addEventListener('click', () => {
+            if (state.currentIndex > 0) {
+                state.currentIndex--;
+                renderQuestion();
+            }
+        });
+
+        els.nextBtn.addEventListener('click', () => {
+            if (state.currentIndex < QUESTIONS_PER_EXAM - 1) {
+                state.currentIndex++;
+                renderQuestion();
+            } else {
+                confirmManualSubmit();
+            }
+        });
+
+        els.finishExamTopBtn.addEventListener('click', confirmManualSubmit);
+
+        function confirmManualSubmit() {
+            const unansweredCount = state.userAnswers.filter(a => a === null).length;
+            const msg = unansweredCount > 0 
+                ? `لديك (${unansweredCount}) أسئلة لم تقم بالإجابة عنها بعد. هل أنت متأكد من إنهاء الاختبار وتسليم الإجابات؟`
+                : "هل أنت متأكد من رغبتك في إنهاء الاختبار وتسليم جميع إجاباتك؟";
+
+            showCustomDialog("تأكيد تسليم الاختبار", msg, true, () => {
+                endExam(false, "تم تسليم الاختبار بنجاح من قِبل الطالب.");
+            });
+        }
+
+        function startTimer() {
+            clearInterval(state.timerInterval);
+            updateTimerUI();
+
+            state.timerInterval = setInterval(() => {
+                if (!state.isExamActive) return;
+
+                state.remainingSeconds--;
+                updateTimerUI();
+
+                if (state.remainingSeconds <= 0) {
+                    endExam(false, "انتهى الوقت المحدد للاختبار (40 دقيقة) وتم التسليم تلقائياً.");
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const mins = Math.floor(state.remainingSeconds / 60);
+            const secs = state.remainingSeconds % 60;
+            els.timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            // تنبيه بصري عند بقاء أقل من 5 دقائق
+            if (state.remainingSeconds <= 300) {
+                els.timerDisplay.classList.remove('text-amber-400');
+                els.timerDisplay.classList.add('text-rose-500');
+                els.timerBox.classList.add('border-rose-500/50', 'bg-rose-950/30');
+            } else {
+                els.timerDisplay.classList.add('text-amber-400');
+                els.timerDisplay.classList.remove('text-rose-500');
+                els.timerBox.classList.remove('border-rose-500/50', 'bg-rose-950/30');
+            }
+        }
+
+        /**
+         * ============================================================================
+         * نظام الحماية الصارم ضد لقطات الشاشة والذكاء الاصطناعي والغش
+         * ============================================================================
+         */
+        function triggerSecurityViolation(reason, terminateImmediately = true) {
+            if (!state.isExamActive) return;
+
+            state.violations++;
+            
+            // إخفاء الأسئلة فوراً بتأثير الضبابية وطبقة الحماية
+            els.protectedExamContainer.classList.add('security-blur');
+            els.securityReasonText.textContent = reason;
+            els.securityOverlay.classList.remove('hidden');
+            els.securityOverlay.classList.add('flex');
+
+            // تفريغ الحافظة لمنع أي نسخ محتمل
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText('').catch(() => {});
+                }
+            } catch (e) {}
+
+            if (terminateImmediately) {
+                setTimeout(() => {
+                    els.securityOverlay.classList.add('hidden');
+                    els.securityOverlay.classList.remove('flex');
+                    els.protectedExamContainer.classList.remove('security-blur');
+                    endExam(true, `تم إنهاء الاختبار تلقائياً بسبب مخالفة أمنية: ${reason}`);
+                }, 2200);
+            }
+        }
+
+        // 1. منع النقر بالزر الأيمن (Context Menu)
+        document.addEventListener('contextmenu', (e) => {
+            if (state.isExamActive) {
+                e.preventDefault();
+            }
+        });
+
+        // 2. منع النسخ والقص واللصق
+        ['copy', 'cut', 'paste', 'dragstart'].forEach(evt => {
+            document.addEventListener(evt, (e) => {
+                if (state.isExamActive) {
+                    e.preventDefault();
+                }
+            });
+        });
+
+        // 3. مراقبة اختصارات لوحة المفاتيح (PrintScreen, F12, Ctrl+C, Ctrl+Shift+I, Alt+Tab, Windows+Shift+S)
+        document.addEventListener('keydown', (e) => {
+            if (!state.isExamActive) return;
+
+            // مفتاح التقاط الشاشة PrintScreen
+            if (e.key === 'PrintScreen' || e.code === 'PrintScreen') {
+                e.preventDefault();
+                triggerSecurityViolation("تم اكتشاف محاولة التقاط لقطة شاشة (PrintScreen)!", true);
+                return;
+            }
+
+            // أدوات المطورين F12 أو Ctrl+Shift+I / J / C
+            if (
+                e.key === 'F12' ||
+                (e.ctrlKey && e.shiftKey && ['I', 'i', 'J', 'j', 'C', 'c', 'S', 's'].includes(e.key)) ||
+                (e.metaKey && e.shiftKey && ['3', '4', '5', 'S', 's'].includes(e.key)) // اختصارات Mac و Windows Snipping Tool
+            ) {
+                e.preventDefault();
+                triggerSecurityViolation("تم اكتشاف محاولة فتح أدوات المطور أو أداة قص الشاشة!", true);
+                return;
+            }
+
+            // منع النسخ / الحفظ / الطباعة / التحديد الكلي
+            if ((e.ctrlKey || e.metaKey) && ['c', 'C', 'v', 'V', 'x', 'X', 'a', 'A', 'p', 'P', 's', 'S', 'u', 'U'].includes(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        // كشف رفع زر PrintScreen (بعض الأنظمة تطلق keyup فقط لزر PrintScreen)
+        document.addEventListener('keyup', (e) => {
+            if (state.isExamActive && (e.key === 'PrintScreen' || e.code === 'PrintScreen')) {
+                triggerSecurityViolation("تم اكتشاف محاولة التقاط لقطة شاشة!", true);
+            }
+        });
+
+        // 4. كشف تبديل التبويب أو تصغير المتصفح (Visibility API)
+        document.addEventListener('visibilitychange', () => {
+            if (state.isExamActive && document.hidden) {
+                triggerSecurityViolation("تمت مغادرة تبويب الاختبار أو فتح تطبيق آخر!", true);
+            }
+        });
+
+        // 5. كشف فقدان التركيز (فتح شريط AI الجانبي مثل Copilot/Gemini Sidebar أو نافذة عائمة أو Alt+Tab)
+        window.addEventListener('blur', () => {
+            if (state.isExamActive) {
+                triggerSecurityViolation("تم سحب التركيز من نافذة الاختبار (فتح أداة ذكاء اصطناعي جانبية أو نافذة منبثقة)!", true);
+            }
+        });
+
+        // 6. كشف الخروج من وضع ملء الشاشة (Fullscreen Exit)
+        document.addEventListener('fullscreenchange', () => {
+            if (state.isExamActive && !document.fullscreenElement) {
+                triggerSecurityViolation("تم الخروج من وضع ملء الشاشة الإلزامي أثناء الاختبار!", true);
+            }
+        });
+
+        // 7. كشف تقسيم الشاشة أو فتح لوحة جانبية تغير أبعاد العرض بشكل مفاجئ (Split Screen / AI Sidebar)
+        window.addEventListener('resize', () => {
+            if (!state.isExamActive) return;
+            const widthDiff = Math.abs(window.innerWidth - state.initialWidth);
+            // إذا تقلص عرض الشاشة بأكثر من 20% فجأة (دلالة على فتح شريط AI جانبي أو تقسيم شاشة)
+            if (state.initialWidth > 0 && widthDiff > state.initialWidth * 0.22) {
+                triggerSecurityViolation("تم اكتشاف تغيير في أبعاد الشاشة (تقسيم الشاشة أو فتح شريط جانبي)!", true);
+            }
+        });
+
+        /**
+         * ============================================================================
+         * إنهاء الاختبار وحساب النتيجة وعرض المراجعة
+         * ============================================================================
+         */
+        function endExam(isViolationTermination, reasonMessage) {
+            if (!state.isExamActive) return;
+            state.isExamActive = false;
+            clearInterval(state.timerInterval);
+            exitFullScreen();
+
+            // حساب الدرجات
+            let correctCount = 0;
+            state.selectedQuestions.forEach((q, idx) => {
+                if (state.userAnswers[idx] === q.correct) {
+                    correctCount++;
+                }
+            });
+
+            const percentage = Math.round((correctCount / QUESTIONS_PER_EXAM) * 100);
+
+            // تبديل الشاشات
+            els.examScreen.classList.add('hidden');
+            els.examScreen.classList.remove('flex');
+            els.resultScreen.classList.remove('hidden');
+            els.resultScreen.classList.add('flex');
+
+            // تحديث واجهة النتيجة
+            els.finalScoreText.textContent = `${correctCount} / ${QUESTIONS_PER_EXAM}`;
+            els.finalPercentText.textContent = `${percentage}%`;
+            els.violationCountText.textContent = state.violations;
+            els.terminationReasonBanner.textContent = reasonMessage;
+
+            if (isViolationTermination) {
+                els.resultHeading.textContent = "تم إنهاء الاختبار لمخالفة القواعد";
+                els.resultHeading.className = "text-2xl sm:text-3xl font-extrabold text-rose-400 mb-2";
+                els.resultBadgeIcon.className = "w-20 h-20 mx-auto mb-4 rounded-full bg-rose-500/20 border-2 border-rose-500 text-rose-400 flex items-center justify-center";
+                els.resultBadgeIcon.innerHTML = `<svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`;
+            } else {
+                els.resultHeading.textContent = percentage >= 60 ? "تهانينا! تم اجتياز الاختبار" : "اكتمل الاختبار";
+                els.resultHeading.className = "text-2xl sm:text-3xl font-extrabold text-white mb-2";
+                els.resultBadgeIcon.className = "w-20 h-20 mx-auto mb-4 rounded-full bg-emerald-500/20 border-2 border-emerald-500 text-emerald-400 flex items-center justify-center";
+                els.resultBadgeIcon.innerHTML = `<svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+            }
+
+            renderReviewSummary();
+        }
+
+        function renderReviewSummary() {
+            els.reviewList.innerHTML = '';
+
+            state.selectedQuestions.forEach((q, idx) => {
+                const userAns = state.userAnswers[idx];
+                const isCorrect = userAns === q.correct;
+
+                const item = document.createElement('div');
+                item.className = `bg-slate-900 border rounded-2xl p-4 sm:p-5 ${
+                    isCorrect ? 'border-emerald-500/30' : 'border-rose-500/30'
+                }`;
+
+                const statusBadge = isCorrect
+                    ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold">إجابة صحيحة ✓</span>`
+                    : `<span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold">${userAns === null ? 'لم يتم الحل' : 'إجابة خاطئة ✕'}</span>`;
+
+                item.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <span class="font-bold text-indigo-300 text-sm">السؤال ${idx + 1}</span>
+                        ${statusBadge}
+                    </div>
+                    <p class="text-sm text-slate-200 font-semibold mb-2">${q.prompt}</p>
+                    <div class="bg-slate-950 rounded-lg p-2.5 font-mono text-xs text-cyan-300 mb-3 whitespace-pre-wrap">${escapeHTML(q.output)}</div>
+                    
+                    <div class="space-y-2 text-xs">
+                        ${userAns !== null && !isCorrect ? `
+                            <div class="bg-rose-950/40 border border-rose-500/30 rounded-xl p-3">
+                                <div class="text-rose-300 font-bold mb-1">إجابتك المختارة (خيار ${userAns + 1}):</div>
+                                <pre dir="ltr" class="font-mono text-slate-200 overflow-x-auto"><code>${escapeHTML(q.options[userAns])}</code></pre>
+                            </div>
+                        ` : ''}
+                        <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-xl p-3">
+                            <div class="text-emerald-300 font-bold mb-1">الإجابة الصحيحة (خيار ${q.correct + 1}):</div>
+                            <pre dir="ltr" class="font-mono text-slate-100 overflow-x-auto"><code>${escapeHTML(q.options[q.correct])}</code></pre>
+                        </div>
+                    </div>
+                `;
+
+                els.reviewList.appendChild(item);
+            });
+        }
+
+        els.restartBtn.addEventListener('click', () => {
+            els.resultScreen.classList.add('hidden');
+            els.resultScreen.classList.remove('flex');
+            els.loginScreen.classList.remove('hidden');
+            els.loginScreen.classList.add('flex');
+        });
+
+        /**
+         * ============================================================================
+         * توليد وحماية العلامة المائية (Dr. John Wagih - 01228130543) ضد الحذف أو الإخفاء
+         * ============================================================================
+         */
+        function renderWatermarkContent(container) {
+            container.innerHTML = '';
+            const count = 48; // تغطية شاملة لكل أحجام الشاشات (موبايل وكمبيوتر)
+            for (let i = 0; i < count; i++) {
+                const div = document.createElement('div');
+                div.className = 'watermark-item';
+                div.innerHTML = 'Dr. John Wagih<br><span dir="ltr">01228130543</span>';
+                container.appendChild(div);
+            }
+        }
+
+        function initTamperProofWatermark() {
+            let wm = document.getElementById('drJohnWatermark');
+            if (!wm) {
+                wm = document.createElement('div');
+                wm.id = 'drJohnWatermark';
+                wm.setAttribute('aria-hidden', 'true');
+                document.body.prepend(wm);
+            }
+            renderWatermarkContent(wm);
+
+            // مراقب تغييرات DOM لمنع حذف أو تعديل العلامة المائية عبر أدوات المطور
+            const observer = new MutationObserver(() => {
+                const currentWm = document.getElementById('drJohnWatermark');
+                if (!currentWm) {
+                    const recreated = document.createElement('div');
+                    recreated.id = 'drJohnWatermark';
+                    recreated.setAttribute('aria-hidden', 'true');
+                    document.body.prepend(recreated);
+                    renderWatermarkContent(recreated);
+                    if (state.isExamActive) {
+                        triggerSecurityViolation("تم اكتشاف محاولة إزالة العلامة المائية!", true);
+                    }
+                    return;
+                }
+
+                // التأكد من بقاء الخصائص المرئية سليمة
+                const computed = window.getComputedStyle(currentWm);
+                if (
+                    computed.display === 'none' ||
+                    computed.visibility === 'hidden' ||
+                    parseFloat(computed.opacity) < 0.5 ||
+                    currentWm.children.length < 20
+                ) {
+                    currentWm.removeAttribute('style');
+                    renderWatermarkContent(currentWm);
+                    if (state.isExamActive) {
+                        triggerSecurityViolation("تم اكتشاف محاولة التلاعب بالعلامة المائية!", true);
+                    }
+                }
+            });
+
+            observer.observe(document.body, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['style', 'class', 'hidden']
+            });
+        }
+
+        // تشغيل العلامة المائية فور تحميل الصفحة
+        initTamperProofWatermark();
+    </script>
+</body>
+</html>
